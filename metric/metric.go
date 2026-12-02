@@ -63,7 +63,7 @@ func (value *MetricValue) GetPathLast(path ...string) float64 {
 
 	if len(path) == 0 {
 		return value.lastValue
-	} else if elm, downPath := value.seekMetric(false, path); elm != nil {
+	} else if elm, downPath := value.seekMetric(path, 0); elm != nil {
 		return elm.GetPathLast(downPath...)
 	} else {
 		return 0
@@ -80,7 +80,7 @@ func (value *MetricValue) GetPathTotal(path ...string) float64 {
 
 	if len(path) == 0 {
 		return value.lastTotal
-	} else if elm, downPath := value.seekMetric(false, path); elm != nil {
+	} else if elm, downPath := value.seekMetric(path, 0); elm != nil {
 		return elm.GetPathTotal(downPath...)
 	} else {
 		return 0
@@ -96,7 +96,7 @@ func (value *MetricValue) SetPathInt(ival int64, path ...string) {
 	defer value.gate.Unlock()
 
 	value.setValue(protoValue, float64(ival))
-	if elm, downPath := value.seekMetric(true, path); elm != nil {
+	if elm, downPath := value.seekMetric(path, 1); elm != nil {
 		elm.SetPathInt(ival, downPath...)
 	}
 }
@@ -110,7 +110,7 @@ func (value *MetricValue) SetPathFloat(fval float64, path ...string) {
 	defer value.gate.Unlock()
 
 	value.setValue(protoValue, fval)
-	if elm, downPath := value.seekMetric(true, path); elm != nil {
+	if elm, downPath := value.seekMetric(path, 1); elm != nil {
 		elm.SetPathFloat(fval, downPath...)
 	}
 }
@@ -124,7 +124,7 @@ func (value *MetricValue) IncPath(path ...string) {
 	defer value.gate.Unlock()
 
 	value.setValue(protoFreq, 1)
-	if elm, downPath := value.seekMetric(true, path); elm != nil {
+	if elm, downPath := value.seekMetric(path, 1); elm != nil {
 		elm.IncPath(downPath...)
 	}
 }
@@ -138,7 +138,7 @@ func (value *MetricValue) AddPath(fval float64, path ...string) {
 	defer value.gate.Unlock()
 
 	value.setValue(protoFreq, fval)
-	if elm, downPath := value.seekMetric(true, path); elm != nil {
+	if elm, downPath := value.seekMetric(path, 1); elm != nil {
 		elm.AddPath(fval, downPath...)
 	}
 }
@@ -153,7 +153,7 @@ func (value *MetricValue) GetPath(path ...string) float64 {
 
 	if len(path) == 0 {
 		return value.get()
-	} else if elm, downPath := value.seekMetric(false, path); elm != nil {
+	} else if elm, downPath := value.seekMetric(path, 0); elm != nil {
 		return elm.GetPath(downPath...)
 	} else {
 		return 0
@@ -166,7 +166,7 @@ func (value *MetricValue) GetHistoryPath(at time.Time, duration time.Duration, p
 
 	if len(path) == 0 {
 		return value.getHistory(at, duration)
-	} else if elm, downPath := value.seekMetric(false, path); elm != nil {
+	} else if elm, downPath := value.seekMetric(path, 0); elm != nil {
 		return elm.GetHistoryPath(at, duration, downPath...)
 	} else {
 		return nil
@@ -187,8 +187,34 @@ func (value *MetricValue) GetCollectPath(path ...string) []string {
 			collect = append(collect, elm.name)
 		}
 		return collect
-	} else if elm, downPath := value.seekMetric(false, path); elm != nil {
+	} else if elm, downPath := value.seekMetric(path, 0); elm != nil {
 		return elm.GetCollectPath(downPath...)
+	} else {
+		return nil
+	}
+}
+
+func (value *MetricValue) DeletePath(path ...string) {
+	value.gate.RLock()
+	defer value.gate.RUnlock()
+
+	if len(path) == 0 {
+		return
+	} else if elm, downPath := value.seekMetric(path, -1); elm == nil {
+		return
+	} else if downPath != nil && len(downPath) > 0 {
+		elm.DeletePath(downPath...)
+	}
+}
+
+func (value *MetricValue) SeekMetric(path ...string) *MetricValue {
+	value.gate.RLock()
+	defer value.gate.RUnlock()
+
+	if len(path) == 0 {
+		return value
+	} else if elm, downPath := value.seekMetric(path, 0); elm != nil {
+		return elm.SeekMetric(downPath...)
 	} else {
 		return nil
 	}
@@ -202,20 +228,7 @@ func (value *MetricValue) nameToPath(name string) []string {
 	}
 }
 
-func (value *MetricValue) SeekMetric(path ...string) *MetricValue {
-	value.gate.RLock()
-	defer value.gate.RUnlock()
-
-	if len(path) == 0 {
-		return value
-	} else if elm, downPath := value.seekMetric(false, path); elm != nil {
-		return elm.SeekMetric(downPath...)
-	} else {
-		return nil
-	}
-}
-
-func (value *MetricValue) seekMetric(create bool, path []string) (*MetricValue, []string) {
+func (value *MetricValue) seekMetric(path []string, fun int) (*MetricValue, []string) {
 	if len(path) == 0 {
 		return nil, nil
 	}
@@ -239,7 +252,8 @@ func (value *MetricValue) seekMetric(create bool, path []string) (*MetricValue, 
 			break
 		}
 	}
-	if elm == nil && create {
+
+	if elm == nil && fun > 0 {
 		elms := make([]metricElm, max+1)
 		for n := 0; n < pos; n++ {
 			elms[n] = value.elms[n]
@@ -250,6 +264,19 @@ func (value *MetricValue) seekMetric(create bool, path []string) (*MetricValue, 
 			elms[n+1] = value.elms[n]
 		}
 		value.elms = elms
+	} else if elm != nil && len(downPath) == 0 && fun < 0 {
+		elms := make([]metricElm, max-1)
+		for n := 0; n < pos; n++ {
+			elms[n] = value.elms[n]
+		}
+		for n := pos + 1; n < max; n++ {
+			elms[n-1] = value.elms[n]
+		}
+		value.elms = elms
+		elm.lineLevels = nil
+		elm.listValues = nil
+		elm.elms = nil
+		elm = nil
 	}
 
 	return elm, downPath
