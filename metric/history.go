@@ -32,7 +32,7 @@ func (value *MetricValue) getHistory(atTime time.Time, duration time.Duration) [
 		if toElm.begin > to {
 			continue
 		}
-		if level > 0 || index > 0 {
+		if level > 0 || index > 1 {
 			var val MetricAt
 			val.At = time.UnixMilli(int64(toElm.begin))
 			val.Value = value.calculeValue(toElm, to)
