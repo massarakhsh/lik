@@ -90,7 +90,7 @@ func SetFromMap(data map[string]interface{}) Seter {
 }
 
 func SetFromStruct(data interface{}) Seter {
-	return BuildItem(data).ToSet()
+	return NewItem(data).ToSet()
 }
 
 func ListFromFile(filename string) Lister {

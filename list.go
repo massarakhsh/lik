@@ -33,6 +33,12 @@ func BuildList(vals ...interface{}) Lister {
 	return list
 }
 
+func NewList(vals ...interface{}) Lister {
+	list := &DItemList{}
+	list.AddItems(vals...)
+	return list
+}
+
 func BuildFromArray(vals []Seter) Lister {
 	list := &DItemList{}
 	for _, val := range vals {
@@ -156,7 +162,7 @@ func (it *DItemList) SetValue(idx int, val interface{}) bool {
 	modify := false
 	if idx >= 0 && idx < len(it.Val) {
 		if val != nil {
-			valnew := BuildItem(val)
+			valnew := NewItem(val)
 			if valold := it.Val[idx]; valold != nil {
 				if valnew.IsSet() != valold.IsSet() ||
 					valnew.IsList() != valold.IsList() ||
@@ -188,7 +194,7 @@ func (it *DItemList) DelItem(idx int) bool {
 func (it *DItemList) AddItems(vals ...interface{}) {
 	for _, val := range vals {
 		if val != nil {
-			it.Val = append(it.Val, BuildItem(val))
+			it.Val = append(it.Val, NewItem(val))
 		}
 	}
 }
@@ -196,14 +202,14 @@ func (it *DItemList) AddItems(vals ...interface{}) {
 func (it *DItemList) AddItemers(vals []Itemer) {
 	for _, val := range vals {
 		if val != nil {
-			it.Val = append(it.Val, BuildItem(val))
+			it.Val = append(it.Val, NewItem(val))
 		}
 	}
 }
 
 func (it *DItemList) InsertItem(val interface{}, idx int) {
 	if val != nil {
-		item := BuildItem(val)
+		item := NewItem(val)
 		list := []Itemer{}
 		for ni := 0; ni < len(it.Val); ni++ {
 			if ni == idx {

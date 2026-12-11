@@ -65,9 +65,13 @@ const ITF_JAVASCRIPT = 2
 
 // Interface Itemer
 
+func BuildItem(data interface{}) Itemer {
+	return NewItem(data)
+}
+
 // Создание динамического элемента из параметра
 // Тип элемента определяется типом параметра
-func BuildItem(data interface{}) Itemer {
+func NewItem(data interface{}) Itemer {
 	if data == nil {
 		return nil
 	}
@@ -142,7 +146,7 @@ func BuildItem(data interface{}) Itemer {
 	return item
 }
 
-func BuildItemReflect(val reflect.Value) Itemer {
+func NewItemReflect(val reflect.Value) Itemer {
 	var item Itemer
 	if !val.IsValid() {
 	} else if val.CanInt() {
@@ -152,7 +156,7 @@ func BuildItemReflect(val reflect.Value) Itemer {
 	} else if val.CanConvert(reflect.TypeOf("")) {
 		item = &DItemString{val.String()}
 	} else if val.CanInterface() {
-		item = BuildItem(val.Interface())
+		item = NewItem(val.Interface())
 	}
 	return item
 }
@@ -174,7 +178,7 @@ func ListFromReflectSlice(tp reflect.Type, vl reflect.Value) Lister {
 	cnt := vl.Len()
 	for n := 0; n < cnt; n++ {
 		if elm := vl.Index(n); elm.IsValid() {
-			if item := BuildItemReflect(elm); item != nil {
+			if item := NewItemReflect(elm); item != nil {
 				list.AddItems(item)
 			}
 		}
@@ -654,7 +658,7 @@ func setInfoItem(val interface{}, info Itemer, path string) bool {
 	} else if ilist := info.ToList(); ilist != nil {
 		if idx, ok := StrToIntIf(name); ok {
 			if ext == "" {
-				if ilist.SetValue(idx, BuildItem(val)) {
+				if ilist.SetValue(idx, NewItem(val)) {
 					modify = true
 				}
 			} else if item := ilist.GetItem(idx); item != nil {

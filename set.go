@@ -37,6 +37,12 @@ type Seter interface {
 	ToMapStrings() map[string]string
 }
 
+func NewSet(vals ...interface{}) Seter {
+	itemap := &DItemSet{}
+	itemap.SetValues(vals...)
+	return itemap
+}
+
 func BuildSet(vals ...interface{}) Seter {
 	itemap := &DItemSet{}
 	itemap.SetValues(vals...)
@@ -78,7 +84,7 @@ func (it *DItemSet) SetValues(vals ...interface{}) {
 				it.SetValue(key, "")
 			}
 		default:
-			if item := BuildItem(vk); item != nil && item.IsSet() {
+			if item := NewItem(vk); item != nil && item.IsSet() {
 				it.Merge(item.ToSet())
 			}
 		}
@@ -285,7 +291,7 @@ func (it *DItemSet) SetValue(path string, val interface{}) bool {
 		}
 		set := &it.Val[ns]
 		if ext == "" {
-			if valnew := BuildItem(val); valnew != nil {
+			if valnew := NewItem(val); valnew != nil {
 				if valnew.IsSet() || valnew.IsList() {
 					modify = true
 				} else if valold := set.Val; valold != nil {
@@ -404,7 +410,7 @@ func (it *DItemSet) setFromReflectStructure(tp reflect.Type, vl reflect.Value) {
 		tpf := tp.Field(f)
 		if val := vl.Field(f); val.IsValid() {
 			if !val.IsZero() {
-				if item := BuildItemReflect(val); item != nil {
+				if item := NewItemReflect(val); item != nil {
 					if !tpf.Anonymous {
 						nam := ToSnakeCase(tpf.Name)
 						it.SetValue(nam, item)
