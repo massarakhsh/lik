@@ -12,7 +12,7 @@ type MetricAt struct {
 func (value *MetricValue) getHistory(atTime time.Time, duration time.Duration) []MetricAt {
 	var values []MetricAt
 	level := 0
-	index := 1
+	index := 0
 	to := MS(atTime.UnixMilli())
 	from := MS(atTime.Add(-duration).UnixMilli())
 
@@ -32,10 +32,12 @@ func (value *MetricValue) getHistory(atTime time.Time, duration time.Duration) [
 		if toElm.begin > to {
 			continue
 		}
-		var val MetricAt
-		val.At = time.UnixMilli(int64(toElm.begin))
-		val.Value = value.calculeValue(toElm, to)
-		values = append(values, val)
+		if level > 0 || index > 0 {
+			var val MetricAt
+			val.At = time.UnixMilli(int64(toElm.begin))
+			val.Value = value.calculeValue(toElm, to)
+			values = append(values, val)
+		}
 		to = toElm.begin
 	}
 

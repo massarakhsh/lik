@@ -10,7 +10,6 @@ import (
 
 type ProtoMetric int
 
-const protoNo ProtoMetric = 0
 const protoValue ProtoMetric = 1
 const protoFreq ProtoMetric = 2
 
@@ -202,7 +201,7 @@ func (value *MetricValue) DeletePath(path ...string) {
 		return
 	} else if elm, downPath := value.seekMetric(path, -1); elm == nil {
 		return
-	} else if downPath != nil && len(downPath) > 0 {
+	} else if len(downPath) > 0 {
 		elm.DeletePath(downPath...)
 	}
 }
