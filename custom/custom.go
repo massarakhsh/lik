@@ -18,7 +18,7 @@ func (custom *Custom) IsActive() bool {
 	return custom.isActive
 }
 
-func (custom *Custom) Set() {
+func (custom *Custom) SetNeed() {
 	custom.SetDuration(0)
 }
 
