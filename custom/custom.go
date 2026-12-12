@@ -7,34 +7,44 @@ import (
 
 type Custom struct {
 	gate     sync.RWMutex
-	lastAt   time.Time
+	nextAt   time.Time
 	isActive bool
 }
 
-func (c *Custom) IsActive() bool {
-	c.gate.RLock()
-	defer c.gate.RUnlock()
+func (custom *Custom) IsActive() bool {
+	custom.gate.RLock()
+	defer custom.gate.RUnlock()
 
-	return c.isActive
+	return custom.isActive
 }
 
-func (c *Custom) OnDuration(duration time.Duration) bool {
-	c.gate.Lock()
-	defer c.gate.Unlock()
+func (custom *Custom) Set() {
+	custom.SetDuration(0)
+}
 
-	if c.isActive || time.Since(c.lastAt) < duration {
+func (custom *Custom) SetDuration(duration time.Duration) {
+	custom.gate.Lock()
+	defer custom.gate.Unlock()
+
+	custom.nextAt = time.Now().Add(duration)
+}
+
+func (custom *Custom) OnIf() bool {
+	custom.gate.Lock()
+	defer custom.gate.Unlock()
+
+	if custom.isActive || time.Since(custom.nextAt) < 0 {
 		return false
 	}
 
-	c.isActive = true
-	c.lastAt = time.Now()
+	custom.isActive = true
 	return true
 }
 
-func (c *Custom) Off() {
-	c.gate.Lock()
-	defer c.gate.Unlock()
+func (custom *Custom) Off(duration time.Duration) {
+	custom.gate.Lock()
+	defer custom.gate.Unlock()
 
-	c.isActive = false
-	c.lastAt = time.Now()
+	custom.isActive = false
+	custom.nextAt = time.Now().Add(duration)
 }
