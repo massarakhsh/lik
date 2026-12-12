@@ -41,7 +41,7 @@ func (custom *Custom) OnIf() bool {
 	return true
 }
 
-func (custom *Custom) Off(duration time.Duration) {
+func (custom *Custom) OffDuration(duration time.Duration) {
 	custom.gate.Lock()
 	defer custom.gate.Unlock()
 
