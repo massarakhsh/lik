@@ -8,7 +8,6 @@ import (
 
 var (
 	logDebug   = 0
-	logMax     = 2
 	logDir     = "var/log"
 	logToday   string
 	protoLog   []string
