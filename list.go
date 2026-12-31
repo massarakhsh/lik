@@ -1,7 +1,5 @@
 package lik
 
-import "sort"
-
 // Интерфейс динамических списков
 type Lister interface {
 	Itemer
@@ -60,49 +58,15 @@ func (it *DItemList) clone() Itemer {
 }
 
 func (it *DItemList) serialize(itf int) string {
-	var text = "["
-	for n, val := range it.Val {
-		if n > 0 {
-			text += ","
-		}
-		text += val.serializeAs(itf)
-	}
-	text += "]"
-	return text
+	return string(appendItem(nil, it, itf))
 }
 
 func (it *DItemList) sort_serialize() string {
-	sz := it.Count()
-	lst := make([]string, sz)
-	for n, val := range it.Val {
-		lst[n] = val.SortSerialize()
-	}
-	sort.Strings(lst)
-	var text = "["
-	for n, val := range lst {
-		if n > 0 {
-			text += ","
-		}
-		text += val
-	}
-	text += "]"
-	return text
+	return string(appendSorted(nil, it))
 }
 
 func (it *DItemList) format(prefix string) string {
-	var text = "["
-	if it.Count() > 0 {
-		for n, val := range it.Val {
-			if n > 0 {
-				text += ","
-			}
-			text += "\n" + prefix + "  "
-			text += val.Format(prefix + "  ")
-		}
-		text += "\n" + prefix
-	}
-	text += "]"
-	return text
+	return string(appendFormat(nil, it, prefix))
 }
 
 func (it *DItemList) Count() int {

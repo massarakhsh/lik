@@ -3,15 +3,10 @@ package lik
 import (
 	"fmt"
 	"reflect"
-	"strings"
 )
 
 func StrToQuotes(str string) string {
-	val := strings.Replace(str, "\\", "\\\\", -1)
-	val = strings.Replace(val, "\"", "\\\"", -1)
-	val = strings.Replace(val, "\n", "\\n", -1)
-	val = strings.Replace(val, "\r", "\\r", -1)
-	return "\"" + val + "\""
+	return string(appendQuotes(nil, str))
 }
 
 func SetToType[T any](set Seter) T {

@@ -2,7 +2,10 @@ package lik
 
 import (
 	"fmt"
+	"strconv"
 	"strings"
+	"unicode"
+	"unicode/utf16"
 )
 
 const ZERO = '\x00'
@@ -84,10 +87,12 @@ func (pars *ParseJson) scanMap() Seter {
 		}
 		pars.stepNextRune()
 		item := pars.scanValue()
-		if item == nil {
+		if pars.stoped {
 			return nil
 		}
-		info.SetValue(key, item)
+		if item != nil { // null: поля нет
+			info.SetValue(key, item)
+		}
 		ch = pars.getNextRune()
 		if ch == ',' {
 			pars.stepNextRune()
@@ -144,7 +149,7 @@ func (pars *ParseJson) scanList() Lister {
 }
 
 func (pars *ParseJson) scanString() string {
-	info := ""
+	var info strings.Builder
 	chg := pars.getNextRune()
 	pars.stepNextRune()
 	for ; pars.Pos < pars.Len; pars.Pos++ {
@@ -168,13 +173,48 @@ func (pars *ParseJson) scanString() string {
 				ch = '\t'
 			} else if chn == 'b' {
 				ch = '\b'
+			} else if chn == 'f' {
+				ch = '\f'
+			} else if chn == 'u' {
+				ch = pars.scanUnicode()
 			} else {
 				ch = chn
 			}
 		}
-		info += string(ch)
+		info.WriteRune(ch)
 	}
-	return info
+	return info.String()
+}
+
+// scanUnicode разбирает \uXXXX, в том числе суррогатную пару. Позиция стоит на 'u',
+// после разбора - на последнем символе. Неверная запись читается как буква 'u'
+func (pars *ParseJson) scanUnicode() rune {
+	code, ok := pars.hexCode(pars.Pos + 1)
+	if !ok {
+		return 'u'
+	}
+	pars.Pos += 4
+	if utf16.IsSurrogate(code) {
+		if pos := pars.Pos + 1; pos+1 < pars.Len && pars.Source[pos] == '\\' && pars.Source[pos+1] == 'u' {
+			if low, ok := pars.hexCode(pos + 2); ok {
+				if pair := utf16.DecodeRune(code, low); pair != unicode.ReplacementChar {
+					pars.Pos += 6
+					return pair
+				}
+			}
+		}
+		return unicode.ReplacementChar
+	}
+	return code
+}
+
+// hexCode читает четыре шестнадцатеричные цифры с позиции pos
+func (pars *ParseJson) hexCode(pos int) (rune, bool) {
+	if pos+4 > pars.Len {
+		return 0, false
+	}
+	code, err := strconv.ParseUint(string(pars.Source[pos:pos+4]), 16, 16)
+	return rune(code), err == nil
 }
 
 func (pars *ParseJson) scanImmediate() string {

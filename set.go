@@ -102,58 +102,15 @@ func (it *DItemSet) clone() Itemer {
 }
 
 func (it *DItemSet) serialize(itf int) string {
-	var text = "{"
-	for _, set := range it.Values() {
-		if set.Key != "" && set.Val != nil {
-			if len(text) > 1 {
-				text += ","
-			}
-			if itf == ITF_JSON {
-				text += StrToQuotes(set.Key) + ":"
-			} else {
-				text += set.Key + ":"
-			}
-			text += set.Val.serializeAs(itf)
-		}
-	}
-	text += "}"
-	return text
+	return string(appendItem(nil, it, itf))
 }
 
 func (it *DItemSet) sort_serialize() string {
-	var text = "{"
-	keys := it.SortKeys()
-	for _, key := range keys {
-		val := it.GetItem(key)
-		if key != "" && val != nil {
-			if len(text) > 1 {
-				text += ","
-			}
-			text += StrToQuotes(key) + ":"
-			text += val.SortSerialize()
-		}
-	}
-	text += "}"
-	return text
+	return string(appendSorted(nil, it))
 }
 
 func (it *DItemSet) format(prefix string) string {
-	var text = "{"
-	if it.Count() > 0 {
-		for n, set := range it.Values() {
-			if set.Key != "" && set.Val != nil {
-				if n > 0 {
-					text += ","
-				}
-				text += "\n" + prefix + "  "
-				text += StrToQuotes(set.Key) + ":"
-				text += set.Val.Format(prefix + "  ")
-			}
-		}
-		text += "\n" + prefix
-	}
-	text += "}"
-	return text
+	return string(appendFormat(nil, it, prefix))
 }
 
 func (it *DItemSet) ToJson() string {
